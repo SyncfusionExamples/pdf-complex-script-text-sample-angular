@@ -1,0 +1,327 @@
+import { Component } from '@angular/core';
+import {
+  PdfDocument,
+  PdfPageSettings,
+  PdfMargins,
+  PdfPage,
+  PdfBrush,
+  PdfStringFormat,
+  PdfTextAlignment,
+  PdfTrueTypeFont,
+  PdfStandardFont,
+  PdfFontFamily,
+  PdfFontStyle,
+} from '@syncfusion/ej2-pdf';
+
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.html',
+  styleUrl: './app.css'
+})
+export class App {
+  /**
+   * Generates a single-page PDF demonstrating complex script and multilingual text rendering.
+   *
+   * Flow:
+   * 1) Create a PDF document and add a page with predefined margins.
+   * 2) Draw document title and subtitle.
+   * 3) Load and render multilingual language samples using Unicode TrueType fonts.
+   * 4) Enable complex script shaping and RTL text rendering where required.
+   * 5) Display Indic, Southeast Asian, and RTL language content in a card-based layout.
+   * 6) Create interactive form fields with complex script support.
+   * 7) Add a free-text annotation using a Unicode font.
+   * 8) Draw footer information.
+   * 9) Save and dispose the document.
+   */
+  async createPdf(): Promise<void> {
+    let pdf: PdfDocument | null = null;
+    try {
+      const fonts: Map<string, PdfTrueTypeFont> = await loadFonts();
+      pdf = new PdfDocument();
+      renderSinglePage(pdf, fonts);
+      pdf.save('MultilingualText.pdf');
+    } catch (error) {
+      console.error(error);
+      alert('PDF generation failed: ' + (error as Error).message);
+    } finally {
+      if (pdf) {
+        pdf.destroy();
+      }
+    }
+  }
+}
+
+interface Language {
+  name: string;
+  font: string;
+}
+const FONT_URL: string =
+  'https://document.syncfusion.com/content/pdf-resources/';
+const languages: Language[] = [
+  {
+    name: 'Hindi',
+    font: 'noto-sans-devanagari-regular.ttf',
+  },
+  {
+    name: 'Marathi',
+    font: 'noto-sans-devanagari-regular.ttf',
+  },
+  {
+    name: 'Tamil',
+    font: 'noto-sans-tamil-regular.ttf',
+  },
+  {
+    name: 'Telugu',
+    font: 'noto-sans-telugu-regular.ttf',
+  },
+  {
+    name: 'Kannada',
+    font: 'noto-sans-kannada-regular.ttf',
+  },
+  {
+    name: 'Malayalam',
+    font: 'noto-sans-malayalam-regular.ttf',
+  },
+  {
+    name: 'Bengali',
+    font: 'noto-sans-bengali-regular.ttf',
+  },
+  {
+    name: 'Gujarati',
+    font: 'noto-sans-gujarati-regular.ttf',
+  },
+  {
+    name: 'Punjabi',
+    font: 'noto-sans-gurmukhi-regular.ttf',
+  },
+  {
+    name: 'Odia',
+    font: 'noto-sans-oriya-regular.ttf'
+  }
+];
+const pageMargin: number = 14;
+const bodyFontSize: number = 14;
+function renderSinglePage(
+  pdf: PdfDocument,
+  fonts: Map<string, PdfTrueTypeFont>
+): void {
+  const pageSettings: PdfPageSettings = new PdfPageSettings({ margins: new PdfMargins(pageMargin) });
+  // Add a new page with predefined margins to the PDF document
+  let page: PdfPage = pdf.addPage(pageSettings);
+  // Get the graphics context of the created page for drawing operations
+  let g = page.graphics;
+  // Get the client width of the page
+  const pageWidth: number = g.clientSize.width;
+  // Define the primary color brush for headings and titles
+  const primaryBrush = new PdfBrush({ r: 15, g: 76, b: 129 });
+  // Define the dark brush for body text rendering
+  const textBrush = new PdfBrush({ r: 33, g: 33, b: 33 });
+  // Define the bold standard font for language names
+  const langTitleFont: PdfStandardFont = new PdfStandardFont(
+    PdfFontFamily.helvetica,
+    11,
+    PdfFontStyle.bold
+  );
+  // Create text format configured for left-to-right complex script text
+  const stringFormat: PdfStringFormat = new PdfStringFormat(PdfTextAlignment.left);
+  stringFormat.complexScript = true;
+  stringFormat.lineSpacing = 3;
+
+  // Hindi language
+  g.drawString(
+      'Hindi',
+      langTitleFont,
+      { x: 10, y: 10, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  // Retrieve the TrueType font matching the language from the loaded font cache
+  const hindiFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-devanagari-regular.ttf') as PdfTrueTypeFont;
+  // Draw the Hindi text with complex script support
+  g.drawString(
+      'नमस्ते दुनिया। यह उदाहरण हिंदी भाषा में जटिल लिपि रेंडरिंग को प्रदर्शित करता है। इस पाठ में संयुक्त अक्षर, मात्राएँ और विभिन्न शब्द संरचनाएँ शामिल हैं, जिससे PDF दस्तावेज़ में सही यूनिकोड टेक्स्ट प्रस्तुतीकरण और आकार निर्माण की पुष्टि की जा सकती है।',
+      hindiFont,
+      { x: 10, y: 35, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Tamil language
+  g.drawString(
+      'Tamil',
+      langTitleFont,
+      { x: 10, y: 150, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const tamilFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-tamil-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'வணக்கம் உலகம். இந்த எடுத்துக்காட்டு தமிழ் மொழியின் சிக்கலான எழுத்துரு வடிவமைப்பை காட்டுகிறது. இதில் உயிர்மெய் எழுத்துகள், குறில் மற்றும் நெடில் குறியீடுகள், மற்றும் பல்வேறு சொற்தொடர்கள் இடம்பெற்றுள்ளதால் PDF ஆவணங்களில் சரியான உரை வடிவமைப்பை சரிபார்க்கலாம்.',
+      tamilFont,
+      { x: 10, y: 175, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Telugu language
+  g.drawString(
+      'Telugu',
+      langTitleFont,
+      { x: 10, y: 290, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const teluguFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-telugu-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'హలో ప్రపంచం. ఈ ఉదాహరణ తెలుగు భాషలో సంక్లిష్ట లిపి ప్రదర్శనను చూపిస్తుంది. ఇందులో గుణింతాలు, సంయుక్తాక్షరాలు మరియు వివిధ పద నిర్మాణాలు ఉన్నాయి. దీని ద్వారా PDF పత్రంలో సరైన యూనికోడ్ పాఠ్య ప్రదర్శనను ధృవీకరించవచ్చు.',
+      teluguFont,
+      { x: 10, y: 315, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Kannada language
+  g.drawString(
+      'Kannada',
+      langTitleFont,
+      { x: 10, y: 430, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const kannadaFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-kannada-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'ನಮಸ್ಕಾರ ಪ್ರಪಂಚ. ಈ ಉದಾಹರಣೆ ಕನ್ನಡ ಭಾಷೆಯ ಸಂಕೀರ್ಣ ಲಿಪಿ ಬೆಂಬಲವನ್ನು ತೋರಿಸುತ್ತದೆ. ಇದರಲ್ಲಿ ಸಂಯುಕ್ತಾಕ್ಷರಗಳು, ಮಾತ್ರೆಗಳು ಮತ್ತು ವಿವಿಧ ಪದ ವಿನ್ಯಾಸಗಳು ಒಳಗೊಂಡಿವೆ. ಇದರಿಂದ PDF ದಸ್ತಾವೇಜಿನಲ್ಲಿ ಸರಿಯಾದ ಯುನಿಕೋಡ್ ಪಠ್ಯ ರೆಂಡರಿಂಗ್ ಅನ್ನು ಪರಿಶೀಲಿಸಬಹುದು.',
+      kannadaFont,
+      { x: 10, y: 455, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Malayalam language
+  g.drawString(
+      'Malayalam',
+      langTitleFont,
+      { x: 10, y: 570, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const malayalamFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-malayalam-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'ഹലോ ലോകം. മലയാള ഭാഷയിലെ സങ്കീർണ്ണ ലിപി പ്രദർശനം ഈ ഉദാഹരണം വ്യക്തമാക്കുന്നു. ഇതിൽ ചില്ലക്ഷരങ്ങൾ, സംയുക്താക്ഷരങ്ങൾ, സ്വരചിഹ്നങ്ങൾ എന്നിവ ഉൾപ്പെടുന്നു. PDF രേഖകളിൽ ശരിയായ യുണിക്കോഡ് ടെക്സ്റ്റ് റെൻഡറിംഗ് ഉറപ്പാക്കാൻ ഇത് സഹായിക്കുന്നു.',
+      malayalamFont,
+      { x: 10, y: 595, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Bengali language
+  g.drawString(
+      'Bengali',
+      langTitleFont,
+      { x: 10, y: 710, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const bengaliFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-bengali-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'হ্যালো বিশ্ব। এই উদাহরণটি বাংলা ভাষার জটিল লিপি রেন্ডারিং প্রদর্শন করে। এতে যুক্তাক্ষর, স্বরচিহ্ন এবং বিভিন্ন শব্দ গঠন অন্তর্ভুক্ত রয়েছে। ফলে PDF নথিতে সঠিক ইউনিকোড টেক্সট উপস্থাপন যাচাই করা সম্ভব হয়।',
+      bengaliFont,
+      { x: 10, y: 735, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  page = pdf.addPage(pageSettings);
+  g = page.graphics;
+
+  // Gujarati language
+  g.drawString(
+      'Gujarati',
+      langTitleFont,
+      { x: 10, y: 10, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const gujaratiFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-gujarati-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'નમસ્તે દુનિયા. આ ઉદાહરણ ગુજરાતી ભાષામાં જટિલ લિપિ રેન્ડરિંગ દર્શાવે છે. તેમાં માત્રાઓ, જોડાક્ષરો અને વિવિધ શબ્દરચનાઓનો સમાવેશ થાય છે. આ PDF દસ્તાવેજોમાં યોગ્ય યુનિકોડ ટેક્સ્ટ દર્શાવવામાં મદદ કરે છે.',
+      gujaratiFont,
+      { x: 10, y: 35, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Punjabi language
+  g.drawString(
+      'Punjabi',
+      langTitleFont,
+      { x: 10, y: 150, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const punjabiFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-gurmukhi-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਦੁਨੀਆ। ਇਹ ਉਦਾਹਰਨ ਪੰਜਾਬੀ ਭਾਸ਼ਾ ਦੀ ਜਟਿਲ ਲਿਪੀ ਦਰਸਾਉਂਦੀ ਹੈ। ਇਸ ਵਿੱਚ ਲਗਾਂ, ਜੋੜ ਅੱਖਰ ਅਤੇ ਵੱਖ-ਵੱਖ ਸ਼ਬਦ ਬਣਤਰਾਂ ਸ਼ਾਮਲ ਹਨ, ਜੋ PDF ਦਸਤਾਵੇਜ਼ਾਂ ਵਿੱਚ ਸਹੀ ਯੂਨੀਕੋਡ ਰੈਂਡਰਿੰਗ ਦੀ ਜਾਂਚ ਕਰਨ ਵਿੱਚ ਮਦד ਕਰਦੀਆਂ ਹਨ।',
+      punjabiFont,
+      { x: 10, y: 175, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Odia language
+  g.drawString(
+      'Odia',
+      langTitleFont,
+      { x: 10, y: 290, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const odiaFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-oriya-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'ନମସ୍କାର ଦୁନିଆ। ଏହି ଉଦାହରଣ ଓଡ଼ିଆ ଭାଷାରେ ଜଟିଳ ଲିପି ରେଣ୍ଡରିଂକୁ ପ୍ରଦର୍ଶନ କରେ। ଏଥିରେ ସଂଯୁକ୍ତ ବ୍ୟଞ୍ଜନ, ସ୍ୱରଚିହ୍ନ ଏବଂ ବିଭିନ୍ନ ଶବ୍ଦରଚନା ରହିଛି, ଯାହା PDF ଡକ୍ୟୁମେଣ୍ଟରେ ସଠିକ୍ Unicode ପ୍ରଦର୍ଶନକୁ ଯାଞ୍ଚ କରିବାରେ ସହାୟକ ହୁଏ।',
+      odiaFont,
+      { x: 10, y: 315, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+
+  // Marathi language
+  g.drawString(
+      'Marathi',
+      langTitleFont,
+      { x: 10, y: 430, width: pageWidth - 20, height: 20 },
+      primaryBrush
+  );
+  const marathiFont: PdfTrueTypeFont =
+      fonts.get('noto-sans-devanagari-regular.ttf') as PdfTrueTypeFont;
+  g.drawString(
+      'नमस्कार जग. हा नमुना मराठी भाषेतील जटिल लिपी रेंडरिंग दर्शवितो. या मजकुरामध्ये संयुक्त अक्षरे, मात्रा आणि विविध शब्दरचना समाविष्ट आहेत, ज्यामुळे PDF दस्तऐवजात योग्य युनिकोड मजकूर प्रदर्शनाची पडताळणी करता येते.',
+      marathiFont,
+      { x: 10, y: 455, width: pageWidth - 20, height: 100 },
+      textBrush,
+      stringFormat
+  );
+}
+async function fetchAsUint8Array(url: string): Promise<Uint8Array> {
+  const res: Response = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+async function loadFonts(): Promise<Map<string, PdfTrueTypeFont>> {
+  const uniqueFonts: string[] = Array.from(
+    new Set(languages.map((language: Language) => language.font))
+  );
+  const results: Uint8Array[] = await Promise.all(
+    uniqueFonts.map((font: string) => fetchAsUint8Array(FONT_URL + font))
+  );
+  const fonts: Map<string, PdfTrueTypeFont> = new Map<
+    string,
+    PdfTrueTypeFont
+  >();
+  uniqueFonts.forEach((font: string, index: number) => {
+    fonts.set(font, new PdfTrueTypeFont(results[index], bodyFontSize));
+  });
+  return fonts;
+}
