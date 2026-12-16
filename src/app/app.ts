@@ -116,6 +116,7 @@ interface ReportSection {
   font: string;
   rightToLeft?: boolean;
   paragraphs: string[];
+  bugSamples: string[];
 }
 // Sections of the "Global Solar Almanac" report. Each paragraph embeds the customer-reported strings verbatim.
 const reportSections: ReportSection[] = [
@@ -125,11 +126,13 @@ const reportSections: ReportSection[] = [
     paragraphs: [
       'इस वार्षिक पंचांग में ग्रहों का प्रदर्शित चित्र दिया गया है। सूर्य सौरमंडल का केंद्र है, और कर्म तथा विद्या के महत्व पर भी चर्चा की गई है।',
     ],
+    bugSamples: ['प्रदर्शित', 'सूर्य', 'कर्म', 'विद्या'],
   },
   {
     language: 'Marathi',
     font: 'noto-sans-devanagari-regular.ttf',
     paragraphs: ['हा तक्ता सूर्यमालेतील ग्रहांची स्थिती स्पष्टपणे दर्शवितो.'],
+    bugSamples: ['दर्शवितो'],
   },
   {
     language: 'Malayalam',
@@ -137,42 +140,50 @@ const reportSections: ReportSection[] = [
     paragraphs: [
       'ഈ റിപ്പോർട്ടിലെ പ്രദർശനം, പ്രവചനം, ക്ഷേത്രം എന്നീ വിഭാഗങ്ങൾ വായനക്കാർക്ക് ഏറെ ഉപകാരപ്രദമാണ്.',
     ],
+    bugSamples: ['പ്രദർശനം', 'പ്രവചനം', 'ക്ഷേത്രം'],
   },
   {
     language: 'Telugu',
     font: 'noto-sans-telugu-regular.ttf',
     paragraphs: ['ఈ నివేదిక ప్రపంచం అంతటా ఉన్న జ్యోతిష్యం గురించి వివరిస్తుంది.'],
+    bugSamples: ['ప్రపంచం', 'జ్యోతిష్యం'],
   },
   {
     language: 'Kannada',
     font: 'noto-sans-kannada-regular.ttf',
     paragraphs: ['ಈ ವರದಿಯು ಸಂಕೀರ್ಣ ಖಗೋಳ ಮಾಹಿತಿಯನ್ನು ಸರಳವಾಗಿ ತೋರಿಸುತ್ತದೆ.'],
+    bugSamples: ['ತೋರಿಸುತ್ತದೆ', 'ಸಂಕೀರ್ಣ'],
   },
   {
     language: 'Bengali',
     font: 'noto-sans-bengali-regular.ttf',
     paragraphs: ['বিশ্ব জুড়ে সৌর তথ্য, রেন্ডারিং এবং প্রদর্শন এই প্রতিবেদনে রয়েছে।'],
+    bugSamples: ['বিশ্ব', 'রেন্ডারিং', 'প্রদর্শন'],
   },
   {
     language: 'Gujarati',
     font: 'noto-sans-gujarati-regular.ttf',
     paragraphs: ['આ અહેવાલ સૂર્યમંડળની માહિતી સ્પષ્ટ રીતે દર્શાવે છે.'],
+    bugSamples: ['દર્શાવે'],
   },
   {
     language: 'Odia',
     font: 'noto-sans-oriya-regular.ttf',
     paragraphs: ['ଦୁନିଆ ଭିତରେ ସୌର ସୂଚନାର ପ୍ରଦର୍ଶନ ଏହି ପ୍ରତିବେଦନରେ ଅଛି।'],
+    bugSamples: ['ଦୁନିଆ', 'ପ୍ରଦର୍ଶନ'],
   },
   {
     language: 'Sinhala',
     font: 'noto-sans-sinhala-regular.ttf',
     paragraphs: ['ශ්රී ලංකාව පිළිබඳ සූර්ය තොරතුරු මෙම වාර්තාවේ ඇතුළත් වේ.'],
+    bugSamples: ['ශ්රී'],
   },
   {
     language: 'Urdu',
     font: 'noto-naskh-arabic-regular.ttf',
     rightToLeft: true,
     paragraphs: ['سورج زائچہ پیشگوئی', 'کلیدن 1872918.25'],
+    bugSamples: ['سورج زائچہ پیشگوئی', 'کلیدن 1872918.25'],
   },
 ];
 const pageMargin: number = 14;
@@ -399,6 +410,7 @@ function renderMultilingualReport(
   const subtitleFont: PdfStandardFont = new PdfStandardFont(PdfFontFamily.helvetica, 11);
   const langTitleFont: PdfStandardFont = new PdfStandardFont(PdfFontFamily.helvetica, 11, PdfFontStyle.bold);
   const rulePen: PdfPen = new PdfPen({ r: 15, g: 76, b: 129 }, 1);
+  const bugHighlightBrush: PdfBrush = new PdfBrush({ r: 255, g: 244, b: 153 });
 
   let y: number = 10;
   g.drawString('Global Solar Almanac', titleFont, { x: 10, y, width: contentWidth, height: 28 }, primaryBrush);
@@ -426,7 +438,13 @@ function renderMultilingualReport(
     const heights: number[] = section.paragraphs.map(
       (text: string) => font.measureString(text, contentWidth, format).height + 6
     );
-    const sectionHeight: number = 20 + heights.reduce((a: number, b: number) => a + b, 0) + 10;
+    const bugText: string = section.bugSamples.join(' | ');
+    const bugHeight: number = font.measureString(bugText, contentWidth, format).height + 8;
+    const sectionHeight: number =
+      20 +
+      heights.reduce((sum: number, height: number) => sum + height, 0) +
+      bugHeight +
+      12;
     if (y + sectionHeight > pageHeight) {
       page = pdf.addPage(pageSettings);
       g = page.graphics;
@@ -438,6 +456,18 @@ function renderMultilingualReport(
       g.drawString(text, font, { x: 10, y, width: contentWidth, height: heights[index] }, textBrush, format);
       y += heights[index];
     });
+    g.drawRectangle(
+      { x: 10, y: y + 1, width: contentWidth, height: bugHeight },
+      bugHighlightBrush
+    );
+    g.drawString(
+      bugText,
+      font,
+      { x: 10, y, width: contentWidth, height: bugHeight },
+      textBrush,
+      format
+    );
+    y += bugHeight;
     y += 10;
   }
 }
