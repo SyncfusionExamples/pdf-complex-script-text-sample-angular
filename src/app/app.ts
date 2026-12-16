@@ -11,6 +11,8 @@ import {
   PdfStandardFont,
   PdfFontFamily,
   PdfFontStyle,
+  PdfPen,
+  PdfTextDirection,
 } from '@syncfusion/ej2-pdf';
 
 @Component({
@@ -39,6 +41,7 @@ export class App {
       const fonts: Map<string, PdfTrueTypeFont> = await loadFonts();
       pdf = new PdfDocument();
       renderSinglePage(pdf, fonts);
+      renderMultilingualReport(pdf, fonts);
       pdf.save('MultilingualText.pdf');
     } catch (error) {
       console.error(error);
@@ -97,7 +100,80 @@ const languages: Language[] = [
   {
     name: 'Odia',
     font: 'noto-sans-oriya-regular.ttf'
+  },
+  {
+    name: 'Sinhala',
+    font: 'noto-sans-sinhala-regular.ttf',
+  },
+  {
+    name: 'Urdu',
+    font: 'noto-naskh-arabic-regular.ttf',
   }
+];
+
+interface ReportSection {
+  language: string;
+  font: string;
+  rightToLeft?: boolean;
+  paragraphs: string[];
+}
+// Sections of the "Global Solar Almanac" report. Each paragraph embeds the customer-reported strings verbatim.
+const reportSections: ReportSection[] = [
+  {
+    language: 'Hindi',
+    font: 'noto-sans-devanagari-regular.ttf',
+    paragraphs: [
+      'इस वार्षिक पंचांग में ग्रहों का प्रदर्शित चित्र दिया गया है। सूर्य सौरमंडल का केंद्र है, और कर्म तथा विद्या के महत्व पर भी चर्चा की गई है।',
+    ],
+  },
+  {
+    language: 'Marathi',
+    font: 'noto-sans-devanagari-regular.ttf',
+    paragraphs: ['हा तक्ता सूर्यमालेतील ग्रहांची स्थिती स्पष्टपणे दर्शवितो.'],
+  },
+  {
+    language: 'Malayalam',
+    font: 'noto-sans-malayalam-regular.ttf',
+    paragraphs: [
+      'ഈ റിപ്പോർട്ടിലെ പ്രദർശനം, പ്രവചനം, ക്ഷേത്രം എന്നീ വിഭാഗങ്ങൾ വായനക്കാർക്ക് ഏറെ ഉപകാരപ്രദമാണ്.',
+    ],
+  },
+  {
+    language: 'Telugu',
+    font: 'noto-sans-telugu-regular.ttf',
+    paragraphs: ['ఈ నివేదిక ప్రపంచం అంతటా ఉన్న జ్యోతిష్యం గురించి వివరిస్తుంది.'],
+  },
+  {
+    language: 'Kannada',
+    font: 'noto-sans-kannada-regular.ttf',
+    paragraphs: ['ಈ ವರದಿಯು ಸಂಕೀರ್ಣ ಖಗೋಳ ಮಾಹಿತಿಯನ್ನು ಸರಳವಾಗಿ ತೋರಿಸುತ್ತದೆ.'],
+  },
+  {
+    language: 'Bengali',
+    font: 'noto-sans-bengali-regular.ttf',
+    paragraphs: ['বিশ্ব জুড়ে সৌর তথ্য, রেন্ডারিং এবং প্রদর্শন এই প্রতিবেদনে রয়েছে।'],
+  },
+  {
+    language: 'Gujarati',
+    font: 'noto-sans-gujarati-regular.ttf',
+    paragraphs: ['આ અહેવાલ સૂર્યમંડળની માહિતી સ્પષ્ટ રીતે દર્શાવે છે.'],
+  },
+  {
+    language: 'Odia',
+    font: 'noto-sans-oriya-regular.ttf',
+    paragraphs: ['ଦୁନିଆ ଭିତରେ ସୌର ସୂଚନାର ପ୍ରଦର୍ଶନ ଏହି ପ୍ରତିବେଦନରେ ଅଛି।'],
+  },
+  {
+    language: 'Sinhala',
+    font: 'noto-sans-sinhala-regular.ttf',
+    paragraphs: ['ශ්රී ලංකාව පිළිබඳ සූර්ය තොරතුරු මෙම වාර්තාවේ ඇතුළත් වේ.'],
+  },
+  {
+    language: 'Urdu',
+    font: 'noto-naskh-arabic-regular.ttf',
+    rightToLeft: true,
+    paragraphs: ['سورج زائچہ پیشگوئی', 'کلیدن 1872918.25'],
+  },
 ];
 const pageMargin: number = 14;
 const bodyFontSize: number = 14;
@@ -301,6 +377,69 @@ function renderSinglePage(
       textBrush,
       stringFormat
   );
+}
+/**
+ * Appends a multilingual "Global Solar Almanac" report after the language samples.
+ * Each language gets its own headed section; text wraps within the page margins and
+ * flows onto a new page when the remaining space is insufficient.
+ */
+function renderMultilingualReport(
+  pdf: PdfDocument,
+  fonts: Map<string, PdfTrueTypeFont>
+): void {
+  const pageSettings: PdfPageSettings = new PdfPageSettings({ margins: new PdfMargins(pageMargin) });
+  let page: PdfPage = pdf.addPage(pageSettings);
+  let g = page.graphics;
+  const pageWidth: number = g.clientSize.width;
+  const pageHeight: number = g.clientSize.height;
+  const contentWidth: number = pageWidth - 20;
+  const primaryBrush = new PdfBrush({ r: 15, g: 76, b: 129 });
+  const textBrush = new PdfBrush({ r: 33, g: 33, b: 33 });
+  const titleFont: PdfStandardFont = new PdfStandardFont(PdfFontFamily.helvetica, 20, PdfFontStyle.bold);
+  const subtitleFont: PdfStandardFont = new PdfStandardFont(PdfFontFamily.helvetica, 11);
+  const langTitleFont: PdfStandardFont = new PdfStandardFont(PdfFontFamily.helvetica, 11, PdfFontStyle.bold);
+  const rulePen: PdfPen = new PdfPen({ r: 15, g: 76, b: 129 }, 1);
+
+  let y: number = 10;
+  g.drawString('Global Solar Almanac', titleFont, { x: 10, y, width: contentWidth, height: 28 }, primaryBrush);
+  y += 28;
+  g.drawString(
+    'A multilingual report on the Sun, rendered with complex script shaping',
+    subtitleFont,
+    { x: 10, y, width: contentWidth, height: 16 },
+    textBrush
+  );
+  y += 20;
+  g.drawLine(rulePen, { x: 10, y }, { x: pageWidth - 10, y });
+  y += 14;
+
+  for (const section of reportSections) {
+    const font: PdfTrueTypeFont = fonts.get(section.font) as PdfTrueTypeFont;
+    const format: PdfStringFormat = new PdfStringFormat(
+      section.rightToLeft ? PdfTextAlignment.right : PdfTextAlignment.left
+    );
+    format.complexScript = true;
+    format.lineSpacing = 3;
+    if (section.rightToLeft) {
+      format.textDirection = PdfTextDirection.rightToLeft;
+    }
+    const heights: number[] = section.paragraphs.map(
+      (text: string) => font.measureString(text, contentWidth, format).height + 6
+    );
+    const sectionHeight: number = 20 + heights.reduce((a: number, b: number) => a + b, 0) + 10;
+    if (y + sectionHeight > pageHeight) {
+      page = pdf.addPage(pageSettings);
+      g = page.graphics;
+      y = 10;
+    }
+    g.drawString(section.language, langTitleFont, { x: 10, y, width: contentWidth, height: 20 }, primaryBrush);
+    y += 20;
+    section.paragraphs.forEach((text: string, index: number) => {
+      g.drawString(text, font, { x: 10, y, width: contentWidth, height: heights[index] }, textBrush, format);
+      y += heights[index];
+    });
+    y += 10;
+  }
 }
 async function fetchAsUint8Array(url: string): Promise<Uint8Array> {
   const res: Response = await fetch(url, { cache: 'no-cache' });
