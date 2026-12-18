@@ -176,7 +176,7 @@ const reportSections: ReportSection[] = [
     language: 'Sinhala',
     font: 'noto-sans-sinhala-regular.ttf',
     paragraphs: ['ශ්රී ලංකාව පිළිබඳ සූර්ය තොරතුරු මෙම වාර්තාවේ ඇතුළත් වේ.'],
-    bugSamples: ['ශ්රී'],
+    bugSamples: ['ශ්රී කෙ කෛ කේ කො කෝ කෞ ලේඛනය කේතු දෛනික කෙටි පොත ලෝකය කෞශල්‍යය'],
   },
   {
     language: 'Urdu',
